@@ -3,6 +3,13 @@ services:
     image: ollama/ollama
     volumes:
       - ollama-data:/root/.ollama
+    # Amélioration D : Ollama n'est "healthy" que lorsque le serveur répond
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
 
   web:
     build: ./web
@@ -11,9 +18,11 @@ services:
     environment:
       - OLLAMA_URL=http://ollama:11434
       - MODEL=llama3.2:1b
+      # Amélioration A : prompt système passé par variable d'environnement
       - SYSTEM_PROMPT=Tu es un assistant de révision pour étudiants. Réponds toujours en français, de façon concise.
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
 
 volumes:
   ollama-data:
